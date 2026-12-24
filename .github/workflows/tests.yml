@@ -1,0 +1,33 @@
+name: tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:17
+        env: { POSTGRES_USER: portal, POSTGRES_PASSWORD: portal, POSTGRES_DB: portal_test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U portal" --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the stack and open the code page
+        run: |
+          printf 'DOMAIN=localhost\nPOSTGRES_PASSWORD=ci123\nADMIN_EMAIL=ci@example.test\nADMIN_PASSWORD=only-for-this-ci-run\n' > .env
+          docker compose up -d --build
+          for i in $(seq 40); do curl -fsk https://localhost/api/health && break; sleep 2; done
+          curl -fsk https://localhost/enter | grep -q 'Enter your access code' || { docker compose logs; exit 1; }
