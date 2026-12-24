@@ -1,0 +1,7 @@
+[
+  { "id": "claude-sonnet-5-6", "provider": "anthropic", "label": "Claude Sonnet 5.6", "inputPrice": 2, "outputPrice": 10, "maxOutput": 4000 },
+  { "id": "claude-haiku-5-5", "provider": "anthropic", "label": "Claude Haiku 5.5", "inputPrice": 0.1, "outputPrice": 0.5, "maxOutput": 4000 },
+  { "id": "gpt-6.1-terra", "provider": "openai", "label": "GPT-6.1 Terra", "inputPrice": 1, "outputPrice": 5, "maxOutput": 4000 },
+  { "id": "gpt-6-luna", "provider": "openai", "label": "GPT-6 Luna", "inputPrice": 0.1, "outputPrice": 0.5, "maxOutput": 4000 },
+  { "id": "gemini-3.8-flash", "provider": "google", "label": "Gemini 3.8 Flash", "inputPrice": 1.5, "outputPrice": 7.5, "maxOutput": 4000 }
+]
