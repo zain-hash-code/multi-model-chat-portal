@@ -25,9 +25,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Start the stack and open the code page
+      - name: Start the stack
         run: |
-          printf 'DOMAIN=localhost\nPOSTGRES_PASSWORD=ci123\nADMIN_EMAIL=ci@example.test\nADMIN_PASSWORD=only-for-this-ci-run\n' > .env
+          printf 'DOMAIN=localhost\nHTTP_PORT=8080\nHTTPS_PORT=8443\nPOSTGRES_PASSWORD=ci123\nADMIN_EMAIL=ci@example.test\nADMIN_PASSWORD=only-for-this-ci-run\n' > .env
           docker compose up -d --build
-          for i in $(seq 40); do curl -fsk https://localhost/api/health && break; sleep 2; done
-          curl -fsk https://localhost/enter | grep -q 'Enter your access code' || { docker compose logs; exit 1; }
+          for i in $(seq 40); do curl -fsk https://localhost:8443/api/health && exit 0; sleep 2; done
+          docker compose logs; exit 1
+      - name: Sign in, make a code, use it and chat, all through https
+        run: |
+          U=https://localhost:8443
+          post() { curl -fsSk -b "$1" -c "$1" -H 'content-type: application/json' -H "origin: $U" -d "$3" "$U$2"; }
+          post staff /api/admin/login '{"email":"ci@example.test","password":"only-for-this-ci-run"}'
+          CODE=$(post staff /api/admin/codes '{"minutes":10,"budgetUsd":1,"maxDevices":1}' | jq -r '.codes[0]')
+          post student /api/enter "{\"code\":\"$CODE\"}"
+          post student /api/chat '{"text":"Hello from CI","model":"claude-haiku-5-5"}' | tee reply.txt | tail -3
+          grep -q '"type":"done"' reply.txt
+      - if: failure()
+        run: docker compose logs app caddy
